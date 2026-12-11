@@ -31,7 +31,8 @@ export function mapProduct(p: Entity): Product {
       const position=(id:string)=>{const index=definitions.findIndex(d=>d.id===id);return index<0?definitions.length:index}
       return position(a.optionId)-position(b.optionId)
     })
-    return {id:text(v.id),sku:text(v.sku),size:options.length>1 ? options.map(o=>`${o.title}: ${o.value}`).join(" · ") : options[0]?.value || text(v.title) || text(v.sku) || text(v.id),price:amount(object(v.calculated_price).calculated_amount),options}
+    const image=productImage(text(object(v.metadata).image))
+    return {id:text(v.id),sku:text(v.sku),size:options.length>1 ? options.map(o=>`${o.title}: ${o.value}`).join(" · ") : options[0]?.value || text(v.title) || text(v.sku) || text(v.id),price:amount(object(v.calculated_price).calculated_amount),options,...(image?{image}:{})}
   })
   if (!variants.length) throw new Error("Product has no contextual price")
   // Distinct native references can legitimately share the same visible options.

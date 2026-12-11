@@ -88,3 +88,17 @@ test("merchant product thumbnails retain their full CDN URL and query",()=>{
   const product=mapProduct({id:"custom",title:"Merchant product",thumbnail,variants:[{id:"v",calculated_price:{calculated_amount:39}}]})
   assert.equal(product.image,thumbnail)
 })
+
+test("Forge preserves each native variant image with the existing catalogue URL policy", t => {
+  const previous = process.env.MEDUSA_BACKEND_URL
+  process.env.MEDUSA_BACKEND_URL = "https://medusa.example.test"
+  t.after(() => { if (previous === undefined) delete process.env.MEDUSA_BACKEND_URL; else process.env.MEDUSA_BACKEND_URL = previous })
+  const product = mapProduct({id:"product_native",title:"Native product",thumbnail:"https://cdn.example.test/product.png",variants:[
+    {id:"variant_a",sku:"A",metadata:{image:"https://medusa.example.test/static/variant-a.png"},calculated_price:{calculated_amount:20}},
+    {id:"variant_b",sku:"B",metadata:{image:"https://cdn.example.test/variant-b.png"},calculated_price:{calculated_amount:30}},
+    {id:"variant_unsafe",sku:"C",metadata:{image:"javascript:alert(1)"},calculated_price:{calculated_amount:40}},
+    {id:"variant_missing",sku:"D",calculated_price:{calculated_amount:50}},
+  ]})
+  assert.deepEqual(product.variants?.map(variant=>"image" in variant ? variant.image : undefined),["/api/catalog-image?path=%2Fstatic%2Fvariant-a.png","https://cdn.example.test/variant-b.png",undefined,undefined])
+  assert.equal(product.image,"https://cdn.example.test/product.png")
+})
