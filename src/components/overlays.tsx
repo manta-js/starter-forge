@@ -64,14 +64,17 @@ export function Overlays() {
               <div className="grid gap-6">
                 {demo.lines.map((line, index) => {
                   const p = demo.productById(line.productId)
+                  const variant = p?.variants?.find(value => value.id === line.variantId)
+                  const image = variant && "image" in variant && typeof variant.image === "string" ? variant.image : ""
                   return (
                     (
                       <div
                         key={line.id ?? `${line.productId}-${line.variantId ?? line.size}`}
+                        data-testid={`cart-line-${line.variantId ?? line.productId}`}
                         className="grid grid-cols-[80px_1fr_auto] items-start gap-4"
                       >
                         <div className="aspect-[4/5] overflow-hidden bg-muted">
-                          {p && <ProductPhoto product={p} />}
+                          {p && <ProductPhoto product={image ? { ...p, image } : p} />}
                         </div>
                         <div className="grid gap-2">
                           <p className="text-sm font-medium leading-5">{p?.name ?? line.productId}</p>
