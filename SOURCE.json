@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "artifact": "Forge industrial storefront starter",
+  "repository": "https://github.com/manta-js/starter-forge",
+  "distribution": "Open source under the MIT license",
+  "upstream": {
+    "repository": "https://github.com/manta-js/starter-manta",
+    "revision": "ada1679",
+    "relationship": "Derived from the Manta storefront starter; Forge has its own industrial visual identity and preserves the same commerce protocols."
+  },
+  "backend": {
+    "installedSeparately": true,
+    "nativeCommerce": "Medusa 2",
+    "companyCommerce": "Manta Core"
+  },
+  "assets": "Original AI-generated Forge industrial imagery in public/media/forge. Original legacy Manta imagery and font licenses are retained; see THIRD_PARTY_NOTICES.md."
+}

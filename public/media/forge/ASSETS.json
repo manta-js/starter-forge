@@ -1,0 +1,29 @@
+{
+  "images": {
+    "workshop.png": {
+      "kind": "AI generated illustration",
+      "use": "Industrial storefront illustration; not a manufacturer specification",
+      "sha256": "4b6914949b37d24537352ff0542677e04f0ee4c0b7e1240ec8863b257552efe4"
+    },
+    "bearing.png": {
+      "kind": "AI generated illustration",
+      "use": "Industrial storefront illustration; not a manufacturer specification",
+      "sha256": "5aa0f121bd20163c4f276afa7859f454ad61c2b1f6a2607ee8c7ff85551469e1"
+    },
+    "fitting.png": {
+      "kind": "AI generated illustration",
+      "use": "Industrial storefront illustration; not a manufacturer specification",
+      "sha256": "b3dc2110edff9f144f6c2f995623d5f446d9028603a4be51cb1c53badded7edc"
+    },
+    "cutter.png": {
+      "kind": "AI generated illustration",
+      "use": "Industrial storefront illustration; not a manufacturer specification",
+      "sha256": "b282cffd2ccc0955a584516613c83e04ca2080edb15b109d12342946266a1661"
+    }
+  },
+  "font": {
+    "name": "Geist",
+    "file": "geist.woff2",
+    "license": "GEIST-LICENSE.txt"
+  }
+}
