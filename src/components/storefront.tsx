@@ -9,7 +9,7 @@ import { useSearchParams } from "next/navigation"
 import { ArrowRight, ArrowUpRight, Check, Package, Truck } from "lucide-react"
 import { useDemo } from "@/lib/demo-store"
 import { money, type Product } from "@/lib/data"
-import { productSearchText } from "@/lib/product"
+import { useProductSearch } from "@/hooks/use-product-search"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -59,17 +59,18 @@ export function CatalogPage() {
   const collection = params.get("collection")
   const sort = params.get("sort") ?? "featured"
   const search = params.get("q")?.trim().toLowerCase() ?? ""
+  const searchResults = useProductSearch(search)
   const updateFilter = (key: string, value: string) => {
     const next = new URLSearchParams(params.toString())
     if (value === "all" || value === "featured" || !value) next.delete(key)
     else next.set(key, value)
     demo.go(`${demo.href("/catalog")}${next.size ? `?${next}` : ""}`)
   }
-  const filtered = demo.products
-    .filter((p) => (category === "all" || p.category === category) && (!collection || p.collection === collection) && (!search || productSearchText(p).includes(search)))
-    .toSorted((a, b) => (sort === "price" ? demo.price(a.id) - demo.price(b.id) : 0))
+  const filtered = searchResults.products
+    .filter((p) => (category === "all" || p.category === category) && (!collection || p.collection === collection))
+    .toSorted((a, b) => (sort === "price" ? a.price - b.price : 0))
   return (
-    <div className={demo.business ? "" : "page-width py-10 sm:py-12"}>
+    <div className={demo.business ? "" : "page-width py-10 sm:py-12"} data-testid="catalog-results" aria-busy={searchResults.loading}>
       <PageHeader
         compact={demo.business}
         eyebrow={demo.business ? undefined : "Product catalogue"}
@@ -114,7 +115,7 @@ export function CatalogPage() {
           </SelectContent>
         </Select>
       </div>
-      {filtered.length ? (
+      {searchResults.error ? <Notice title="Search unavailable">{searchResults.error}</Notice> : searchResults.loading ? <p role="status" className="py-12 text-sm text-muted-foreground">Searching products…</p> : filtered.length ? (
         <div
           className={`grid grid-cols-2 gap-4 ${demo.business ? "xl:grid-cols-4" : "lg:grid-cols-4"}`}
         >

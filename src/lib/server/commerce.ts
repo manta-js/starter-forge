@@ -10,6 +10,7 @@ import type { Snapshot } from "../connected-contract"
 import { completedGuestCartId } from "./guest-order-recovery"
 import { checkoutFingerprint } from "./checkout-review"
 import { getConfig } from "./config"
+import { companyIndexResult, indexResult, rankedProducts, searchInput, searchProductFields } from "./product-search"
 import { companyRequest, listCompanyPages, listCompanyResourcePages } from "./company-protocol"
 import { readCapabilities } from "./commercial"
 import { object, array, text, mapProduct, mapCart, emptyCart, mapOrder, mapAddress, mapNegotiation, shippingAddressTarget, type Entity } from "./mapping"
@@ -21,7 +22,7 @@ const quantity = (value:unknown) => { if(!Number.isSafeInteger(value)||Number(va
 const cartFields = "*items,*items.variant,*items.product,*shipping_address,*billing_address,*shipping_methods,*payment_collection.payment_sessions,*credit_lines,*region,+total,+subtotal,+shipping_total,+tax_total"
 type Session = { mode?:Snapshot["mode"]; owner:string|null; carts:Record<string,string>; guestOrder?:string; pendingGuestOrderCart?:string; reviews?:Record<string,{token:string; fingerprint:string; shippingOptions:Snapshot["checkout"]["shippingOptions"]; selectedShippingOptionId:string;providerId?:string}> }
 export async function commerce(action:string, requestedScope:string, input:Entity) {
-  if(!["applyCredit","removeCredit","uploadBankProof","bankOrder","creditHistory","downloadBankProof","snapshot","login","register","logout","add","updateQuantity","checkout","prepareCheckout","acceptInvitation","loadRecoveryCarts","selectRecoveryCart","discardRecovery","recoverGuestOrder","requestQuote","updateRecord","updateAddress","updateProfile","inviteMember","retryInvitation","revokeInvitation"].includes(action))throw new CommerceError("Unsupported commerce action")
+  if(!["applyCredit","removeCredit","uploadBankProof","bankOrder","creditHistory","downloadBankProof","snapshot","search","ensureCart","login","register","logout","add","updateQuantity","checkout","prepareCheckout","acceptInvitation","loadRecoveryCarts","selectRecoveryCart","discardRecovery","recoverGuestOrder","requestQuote","updateRecord","updateAddress","updateProfile","inviteMember","retryInvitation","revokeInvitation"].includes(action))throw new CommerceError("Unsupported commerce action")
   const config=getConfig(), jar=await cookies(), prefix=`manta_${config.mode}_`
   const options={httpOnly:true,secure:config.secure,sameSite:"lax" as const,path:"/",maxAge:60*60*24*7}
   let token=jar.get(`${prefix}auth`)?.value || ""
@@ -30,9 +31,12 @@ export async function commerce(action:string, requestedScope:string, input:Entit
   const encoded=jar.get(`${prefix}commerce`)?.value
   if(encoded) { const [payload,mac]=encoded.split("."); const expected=sign(payload || ""); if(mac && mac.length===expected.length && timingSafeEqual(Buffer.from(mac),Buffer.from(expected))) { try { const parsed=JSON.parse(Buffer.from(payload,"base64url").toString()); if(parsed && typeof parsed.carts==="object" && !Array.isArray(parsed.carts)) session=parsed } catch {} } }
   const save=()=> { const payload=Buffer.from(JSON.stringify(session)).toString("base64url"); jar.set(`${prefix}commerce`,`${payload}.${sign(payload)}`,options) }
-  const fetchMedusa=async(path:string, method="GET", body?:Entity, query?:Record<string,string|number>):Promise<Entity>=> {
+  const fetchMedusa=async(path:string, method="GET", body?:Entity, query?:Record<string,string|number|string[]>):Promise<Entity>=> {
     const url=new URL(path,config.backend)
-    if(query) for(const [key,value] of Object.entries(query)) url.searchParams.set(key,String(value))
+    if(query) for(const [key,value] of Object.entries(query)) {
+      if(Array.isArray(value))for(const item of value)url.searchParams.append(`${key}[]`,item)
+      else url.searchParams.set(key,String(value))
+    }
     let response:Response
     try { response=await fetch(url,{method,headers:{"x-publishable-api-key":config.key,...(token?{authorization:`Bearer ${token}`} : {}),...(body?{"content-type":"application/json"}: {})},body:body?JSON.stringify(body):undefined,cache:"no-store",signal:AbortSignal.timeout(30000)}) } catch { throw new CommerceError(method==="GET" ? "Medusa is unavailable. Try refreshing." : "The action could not be confirmed. Refresh your records before trying again.",502) }
     let value:Entity={}
@@ -177,6 +181,29 @@ export async function commerce(action:string, requestedScope:string, input:Entit
   const extensions:ExtensionState={purchaseRules:capabilities?.purchaseRules,companyCredit:capabilities?.companyCredit,bankTransfer:bankFeature,paymentMethods:availableMethods}
   const shopping=business || mode!=="b2b"
   if(!shopping && !["snapshot","login","logout","register","acceptInvitation","updateAddress","updateProfile"].includes(action)) throw new CommerceError("Use an authorised company workspace to shop",403)
+  if(action==="search") {
+    let query:ReturnType<typeof searchInput>
+    try {query=searchInput(input)}catch(error){throw new CommerceError(error instanceof Error?error.message:"Check your search")}
+    if(!query.query)return {result:{search:{products:[],count:0,nextOffset:null,...query}}}
+    let indexed:Entity
+    try {
+      indexed=business
+      ? await companyApi(scope,"search",{region_id:config.region,sales_channel_id:config.channel,q:query.query,offset:query.offset,limit:query.limit})
+      : await fetchMedusa("/store/search","POST",{entity:"product",fields:["id"],filters:{q:query.query,sales_channel_ids:[config.channel]},pagination:{skip:query.offset,take:query.limit}})
+    }catch(error){
+      if(error instanceof CommerceError&&error.status===404)throw new CommerceError("Product search is not configured on this Medusa backend.",503)
+      throw error
+    }
+    const found=business ? companyIndexResult(indexed) : indexResult(indexed)
+    if(!Number.isSafeInteger(found.count)||found.count<0)throw new CommerceError("Search index is unavailable",503)
+    const products:Snapshot["products"]=[]
+    if(found.ids.length) {
+      const filter={region_id:config.region,sales_channel_id:config.channel,ids:found.ids,id:found.ids,offset:0,limit:found.ids.length}
+      const hydrated=business ? await companyApi(scope,"catalog",filter) : await fetchMedusa("/store/products","GET",undefined,{region_id:config.region,sales_channel_id:config.channel,id:found.ids,limit:found.ids.length,fields:searchProductFields})
+      products.push(...array(hydrated.products).map(mapProduct))
+    }
+    return {result:{search:{products:rankedProducts(found.ids,products),count:found.count,nextOffset:found.ids.length===query.limit?query.offset+found.ids.length:null,...query}}}
+  }
   const products:Snapshot["products"]=[]
   if(shopping) {
     for(let offset=0;;offset+=100) {
@@ -197,6 +224,7 @@ export async function commerce(action:string, requestedScope:string, input:Entit
     if(business){if(additions.length===1)await companyApi(scope,"addLine",{cartId:cart.id,...additions[0]});else await companyApi(scope,"addLines",{cartId:cart.id,items:additions})}
     else for(const line of additions)await fetchMedusa(`/store/carts/${identifier(cart.id)}/line-items`,"POST",line)
   }
+  if(action==="ensureCart"&&!await getCart())await makeCart()
   if(action==="add") {const cart=await getCart()||await makeCart();await addLines(cart,input.lines)}
   if(action==="updateQuantity") {
     const cart=await getCart();if(!cart)throw new CommerceError("Cart is unavailable",404)
