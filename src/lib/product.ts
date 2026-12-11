@@ -19,3 +19,11 @@ export function selectedProductVariant(product: Product | undefined, selection: 
   const matches = variants.filter(variant => variant.size === selection.size)
   return matches.length === 1 ? matches[0] : undefined
 }
+
+/** Display native selected variant media/colour without mutating its product. */
+export function productVariantView(product: Product, variantId?: string): Product {
+  const variant = product.variants?.find(value => value.id === variantId)
+  const color = variant?.options.find(option => /^(colou?r)$/i.test(option.title))?.value || product.color
+  const image = variant && "image" in variant && typeof variant.image === "string" ? variant.image : ""
+  return { ...product, color, image: image || product.image }
+}

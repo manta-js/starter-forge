@@ -6,6 +6,7 @@ import {productQuantityState} from "@/lib/commerce"
 import {BankCartPanel,BankOrderPanel,CompanyCreditPanel,PurchaseNotice} from "./extensions"
 import { purchaseCheckoutAllowed } from "@/lib/extensions"
 import { useState } from "react"
+import { productVariantView } from "@/lib/product"
 import { useSearchParams } from "next/navigation"
 import { ArrowRight, ArrowUpRight, Check, Package, Truck } from "lucide-react"
 import { useDemo } from "@/lib/demo-store"
@@ -138,6 +139,8 @@ export function ProductPage({ product }: { product: Product }) {
   const demo = useDemo()
   const [variantId, setVariantId] = useState(product.variants?.[0]?.id ?? "")
   const variant = product.variants?.find((variant) => variant.id === variantId)
+  const selectedProduct = productVariantView(product, variantId)
+  const color = selectedProduct.color
   const initial=productQuantityState(product.id,product.minimumQuantity,demo.lines,1)
   const [quantity, setQuantity] = useState(initial.initialQuantity)
   const {minimum,already,canAdd}=productQuantityState(product.id,product.minimumQuantity,demo.lines,quantity)
@@ -158,7 +161,7 @@ export function ProductPage({ product }: { product: Product }) {
         className={`grid items-start gap-8 ${demo.business ? "xl:grid-cols-2" : "lg:grid-cols-[1.2fr_1fr] lg:gap-16"}`}
       >
         <div className="relative aspect-[4/5] overflow-hidden bg-muted">
-          <ProductPhoto product={product} />
+          <ProductPhoto product={selectedProduct} />
           <Dialog>
             <DialogTrigger asChild>
               <Button
@@ -174,10 +177,10 @@ export function ProductPage({ product }: { product: Product }) {
             <DialogContent className="sm:max-w-2xl">
               <DialogHeader>
                 <DialogTitle>{product.name}</DialogTitle>
-                <DialogDescription>{product.color} · Front view</DialogDescription>
+                <DialogDescription>{color} · Front view</DialogDescription>
               </DialogHeader>
               <div className="aspect-[4/5] max-h-[70svh] overflow-hidden bg-muted">
-                <ProductPhoto product={product} />
+                <ProductPhoto product={selectedProduct} />
               </div>
             </DialogContent>
           </Dialog>
@@ -194,7 +197,7 @@ export function ProductPage({ product }: { product: Product }) {
             </p>
           </div>
           <Separator />
-          {product.color && <div className="space-y-3"><p className="text-sm">Color: <span className="font-medium">{product.color}</span></p><Badge variant="outline" className="rounded-sm px-3 py-1 font-normal">{product.color}</Badge></div>}
+          {color && <div className="space-y-3"><p className="text-sm">Color: <span className="font-medium">{color}</span></p><Badge variant="outline" className="rounded-sm px-3 py-1 font-normal">{color}</Badge></div>}
           <div className="space-y-3">
             <p className="text-sm font-medium">Variant: {variant?.size ?? "Unavailable"}</p>
             <VariantSelector product={product} value={variantId} onValueChange={setVariantId} disabled={demo.busy || demo.recovery.pending} />
@@ -472,7 +475,7 @@ export function CheckoutPage() {
                     className="grid grid-cols-[64px_1fr_auto] items-center gap-3"
                   >
                     <div className="aspect-[4/5] overflow-hidden bg-muted">
-                      {p && <ProductPhoto product={p} />}
+                      {p && <ProductPhoto product={productVariantView(p, line.variantId)} />}
                     </div>
                     <div>
                       <p className="font-medium">{p?.name ?? line.productId}</p>
@@ -550,7 +553,7 @@ export function OrderDetailPage({ id }: { id: string }) {
                 (
                   <div key={line.id ?? `${line.productId}-${line.variantId ?? line.size}`} className="flex items-center gap-4">
                     <div className="h-24 w-20 shrink-0 overflow-hidden bg-muted">
-                      {p && <ProductPhoto product={p} />}
+                      {p && <ProductPhoto product={productVariantView(p, line.variantId)} />}
                     </div>
                     <div className="space-y-1">
                       <p className="font-medium">{p?.name ?? line.productId}</p>
