@@ -126,14 +126,6 @@ PORT=8000 npm start
 
 For HTTPS, set `MANTA_COOKIE_SECURE=true` and `MANTA_PUBLIC_ORIGIN=https://your-store.example` on the deployment server. Configure backend email delivery to use password recovery and invitation emails, and configure allowed storefront origins for your deployment.
 
-## Validation scope
-
-Candidate `720db56` passed a fresh run of **46 unit tests**, TypeScript checks, lint and a production build. The shared private storefront acceptance suite previously recorded **113 checks** for the functional baseline `b8a0b4e` with Manta Core: **60 mixed-mode** checks and **53 B2B** checks. Those acceptance results remain historical evidence for that baseline; they have not been rerun as a full acceptance campaign for `720db56`. These results cover the recorded backend compositions and data; they do not establish universal backend compatibility or production readiness.
-
-Pure Medusa B2C without Manta Core, optional plugin facades, SMTP delivery, live payment providers and load behavior have not been qualified by these checks. The acceptance scenarios and environment receipts belong to the private suite and are not bundled in this repository. Local product tests remain available through `npm test`.
-
-The four images above show the running Forge storefront connected to an isolated QA backend with an industrial-only demonstration catalog. They illustrate the theme and selected data; cloning the storefront does not provision that catalog or its business accounts.
-
 ## License
 
 [MIT](LICENSE). Forge derives from the MIT-licensed Manta starter; provenance is recorded in [SOURCE.json](SOURCE.json). Original Forge industrial assets, retained Manta assets, Geist and the other bundled fonts are described in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), with font licenses alongside the files.
