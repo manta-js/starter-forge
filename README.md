@@ -114,7 +114,7 @@ Open **http://localhost:8000**. Browse your backend's catalog in retail mode, or
 
 Start with `src/components/storefront.tsx` for retail views, `src/components/accounts.tsx` for account/workspace views, `src/components/shells.tsx` for navigation and `src/app/globals.css` for the theme. Customize the industrial homepage in `src/components/forge-home.tsx`, editorial content in `src/components/forge-editorial.ts` and identity in `src/components/forge-brand.tsx`. Original Forge imagery is in `public/media/forge/`. Replace the demonstration editorial content, branding and policy text with your own store's content.
 
-The theme's sample currency display is EUR. Checkout currently uses Medusa's `pp_system_default` system provider; connect your live payment provider and adapt currency formatting for your store before taking real payments.
+The theme's sample currency display is EUR. Checkout reads the Region's actual native payment providers. This starter supports the native system test provider and authenticated Bank transfer when that optional plugin is configured; other providers require their own payment UI adapter. The system provider never charges a card. Adapt the theme's currency formatting for your store.
 
 ```sh
 npm test
@@ -129,3 +129,15 @@ For HTTPS, set `MANTA_COOKIE_SECURE=true` and `MANTA_PUBLIC_ORIGIN=https://your-
 ## License
 
 [MIT](LICENSE). Forge derives from the MIT-licensed Manta starter; provenance is recorded in [SOURCE.json](SOURCE.json). Original Forge industrial assets, retained Manta assets, Geist and the other bundled fonts are described in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), with font licenses alongside the files.
+
+### Optional commerce extensions
+
+Backend capabilities report installed/read/new-use state separately. Missing Purchase Rules, Company Credit or Bank Transfer plugins do not add mandatory frontend dependencies. Disabled creation keeps authorized historical records visible. An outage in an installed extension remains an actionable error.
+
+Company product minimums are read for the displayed product and aggregate variants already in the cart. Checkout also displays the server's merchandise minimum evaluation. The server revalidates every purchase; the browser display is not permission. Multi-line Company additions use the candidate Core's atomic `{items:[...]}` route; single additions keep the compatible `{variant_id,quantity}` form.
+
+Company Credit is selected explicitly in the Company workspace, with optional amount, available balance, native applied/remaining totals and paginated movement history. Complete the credit choice before preparing payment. Once a native payment attempt exists, credit editing is locked until a controlled backend cancellation; no session is silently deleted. Full credit coverage needs no additional Bank session.
+
+Review order prepares the selected available payment method and binds approval to native totals, delivery, payment session and credit lines. A changed provider or credit state invalidates that approval. Bank instructions/reference and private PDF/PNG/JPEG proof (maximum5MiB) appear after preparation. Proof does not record receipt of funds. Existing Bank Orders retain their authenticated evidence and native received/remaining history after deactivation. Guest Bank checkout is not offered.
+
+All commerce operations go through explicit same-origin BFF actions with httpOnly authentication. Browsers never receive backend auth tokens or choose upstream URLs; proof data is not stored in localStorage. Backend permissions revalidate current Company/Buyer access on each operation.
