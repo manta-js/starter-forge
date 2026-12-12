@@ -26,3 +26,9 @@ export function usePrivateToken() {
   },[hasToken,incoming,pathname,router])
   return token
 }
+
+/** Capture and scrub private links even while the storefront bootstrap waits. */
+export function PrivateTokenCapture() {
+  usePrivateToken()
+  return null
+}
