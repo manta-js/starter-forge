@@ -1,5 +1,6 @@
 "use client"
 
+import {SaveToList} from "./lists"
 import Link from "next/link"
 import { ForgeHomePage } from "./forge-home"
 import {variantQuantityState} from "@/lib/commerce"
@@ -241,6 +242,7 @@ export function ProductPage({ product }: { product: Product }) {
               <ArrowRight />
             </Button>
           </div>
+          <SaveToList variantId={variantId} quantity={quantity}/>
           <QuoteRequest product={product} variantId={variantId} quantity={quantity} />
           <Accordion type="multiple" defaultValue={["description"]}>
             <AccordionItem value="description">
