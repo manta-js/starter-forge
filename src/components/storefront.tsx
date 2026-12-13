@@ -6,6 +6,8 @@ import Link from "next/link"
 import { ForgeHomePage } from "./forge-home"
 import {variantQuantityState} from "@/lib/commerce"
 import {BankCartPanel,BankOrderPanel,CompanyCreditPanel,PurchaseNotice} from "./extensions"
+import { CompanyDocuments } from "./company-documents"
+import { OrderDocumentsPanel } from "./order-documents"
 import { purchaseCheckoutAllowed } from "@/lib/extensions"
 import { useState } from "react"
 import { productVariantView } from "@/lib/product"
@@ -76,6 +78,7 @@ export function CatalogPage() {
   return (
     <div className={demo.business ? "" : "page-width py-10 sm:py-12"} data-testid="catalog-results" aria-busy={searchResults.loading}>
       <PageHeader
+        action={demo.business && demo.extensions.documents?.installed && demo.extensions.documents.read ? <CompanyDocuments key={demo.scope} /> : undefined}
         compact={demo.business}
         eyebrow={demo.business ? undefined : "Product catalogue"}
         title="The essentials."
@@ -594,6 +597,7 @@ export function OrderDetailPage({ id }: { id: string }) {
         </Card>
         <div className="grid content-start gap-6">
           <BankOrderPanel key={`${demo.scope}:${order.id}`} orderId={order.id}/>
+          <OrderDocumentsPanel key={`documents:${demo.scope}:${order.id}`} orderId={order.id}/>
           <Card className="shadow-none">
             <CardHeader>
               <Package className="size-5" />
