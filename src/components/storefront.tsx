@@ -5,6 +5,7 @@ import { ForgeHomePage } from "./forge-home"
 import {productQuantityState} from "@/lib/commerce"
 import {BankCartPanel,BankOrderPanel,CompanyCreditPanel,PurchaseNotice} from "./extensions"
 import { CompanyDocuments } from "./company-documents"
+import { OrderDocumentsPanel } from "./order-documents"
 import { purchaseCheckoutAllowed } from "@/lib/extensions"
 import { useState } from "react"
 import { productVariantView } from "@/lib/product"
@@ -576,6 +577,7 @@ export function OrderDetailPage({ id }: { id: string }) {
         </Card>
         <div className="grid content-start gap-6">
           <BankOrderPanel key={`${demo.scope}:${order.id}`} orderId={order.id}/>
+          <OrderDocumentsPanel key={`documents:${demo.scope}:${order.id}`} orderId={order.id}/>
           <Card className="shadow-none">
             <CardHeader>
               <Package className="size-5" />
