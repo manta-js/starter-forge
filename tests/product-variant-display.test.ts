@@ -6,7 +6,7 @@ import { runInNewContext } from "node:vm"
 import { createElement, type ComponentType, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import ts from "typescript"
-import { productQuantityState } from "../src/lib/commerce.ts"
+import { variantQuantityState } from "../src/lib/commerce.ts"
 import { productVariantView } from "../src/lib/product.ts"
 import { money } from "../src/lib/data.ts"
 
@@ -34,7 +34,7 @@ test("PDP selector Black to White updates both photos, colour, price, SKU and ad
     if(id==="react/jsx-runtime")return require(id)
     if(id==="next/link")return {__esModule:true,default:wrapper}
     if(id==="@/lib/demo-store")return {useDemo:()=>demo}
-    if(id==="@/lib/commerce")return {productQuantityState}
+    if(id==="@/lib/commerce")return {variantQuantityState}
     if(id==="@/lib/data")return {money}
     if(id==="@/lib/product")return {productVariantView}
     if(id==="@/components/ui/button")return {Button:button}
