@@ -1,61 +1,32 @@
 "use client"
-
-import {CartApprovalPanel} from "./approvals"
-import {SaveToList} from "./lists"
+import {checkoutPlacementAllowed, placementBlockedMessage} from "@manta/features.client"
+import {CartApprovalPanel} from "@manta/features.client"
+import {SaveToList} from "@manta/features.client"
 import Link from "next/link"
-import { ForgeHomePage } from "./forge-home"
-import {variantQuantityState} from "@/lib/commerce"
-import {BankCartPanel,BankOrderPanel,CompanyCreditPanel,PurchaseNotice} from "./extensions"
-import { CompanyDocuments } from "./company-documents"
-import { OrderDocumentsPanel } from "./order-documents"
-import { purchaseCheckoutAllowed } from "@/lib/extensions"
-import { useState } from "react"
-import { productVariantView } from "@/lib/product"
-import { useSearchParams } from "next/navigation"
-import { ArrowRight, ArrowUpRight, Check, Package, Truck } from "lucide-react"
-import { useDemo } from "@/lib/demo-store"
-import { money, type Product } from "@/lib/data"
-import { useProductSearch } from "@/hooks/use-product-search"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import { CartRecoveryWidget } from "./recovery"
-import { Label } from "@/components/ui/label"
-import { Separator } from "@/components/ui/separator"
-import {
-  EmptyPanel,
-  Field,
-  Notice,
-  PageHeader,
-  ProductCard,
-  ProductPhoto,
-  Quantity,
-  Status,
-  VariantSelector,
-} from "./shared"
-
+import {ForgeHomePage} from "./forge-home"
+import {variantQuantityState} from "@manta/features.client"
+import {BankCartPanel, BankOrderPanel, CompanyCreditPanel, PurchaseNotice} from "@manta/features.client"
+import {CompanyDocuments} from "@manta/features.client"
+import {OrderDocumentsPanel} from "@manta/features.client"
+import {purchaseCheckoutAllowed} from "@manta/features.client"
+import {useState} from "react"
+import {productVariantView} from "@/lib/product"
+import {useSearchParams} from "next/navigation"
+import {ArrowRight, ArrowUpRight, Check, Package, Truck} from "lucide-react"
+import {useDemo} from "@/lib/demo-store"
+import {money, type Product} from "@/lib/data"
+import {useProductSearch} from "@/hooks/use-product-search"
+import {Button} from "@/components/ui/button"
+import {Badge} from "@/components/ui/badge"
+import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card"
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select"
+import {Accordion, AccordionContent, AccordionItem, AccordionTrigger} from "@/components/ui/accordion"
+import {RadioGroup, RadioGroupItem} from "@/components/ui/radio-group"
+import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger} from "@/components/ui/dialog"
+import {CartRecoveryWidget} from "@manta/features.client"
+import {Label} from "@/components/ui/label"
+import {Separator} from "@/components/ui/separator"
+import {EmptyPanel, Field, Notice, PageHeader, ProductCard, ProductPhoto, Quantity, Status, VariantSelector} from "./shared"
 export function HomePage() { return <ForgeHomePage /> }
 export function CatalogPage() {
   const demo = useDemo()
@@ -297,7 +268,7 @@ export function ProductPage({ product }: { product: Product }) {
 export function CheckoutPage() {
   const demo = useDemo()
   const purchaseAllowed = purchaseCheckoutAllowed(demo.extensions.purchase)
-  const placementAllowed=!demo.business||(demo.extensions.approvals?.read?demo.extensions.approvalCart?.can_place===true:demo.company?.role!=="employee")
+  const placementAllowed=checkoutPlacementAllowed(demo.business,demo.extensions.approvalCart)
   const [payment, setPayment] = useState("")
   const [creditDecided,setCreditDecided]=useState(false)
   const creditDecisionNeeded=!!(demo.business&&demo.extensions.credit?.enabled&&demo.extensions.credit.accounts.length&&!demo.extensions.paymentPrepared)
@@ -364,7 +335,7 @@ export function CheckoutPage() {
                   try {
                     if (intent === "place") {
                       if (!purchaseAllowed) throw new Error("Meet the Company order minimum and product quantities before placing the order.")
-                      if(!placementAllowed)throw new Error("Obtain any required approval, then review the order again to prepare payment.")
+                      if(!placementAllowed)throw new Error(placementBlockedMessage)
                       if (!demo.checkout.reviewed || !demo.checkout.reviewToken || reviewedInput !== signature) throw new Error("Review your current delivery details and total before placing this order.")
                       await demo.placeOrder({ ...input, reviewToken: demo.checkout.reviewToken })
                     } else {
