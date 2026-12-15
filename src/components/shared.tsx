@@ -22,9 +22,10 @@ import {
 } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDemo } from "@/lib/demo-store"
+import {SaveToList} from "./lists"
+import {variantQuantityState} from "@/lib/commerce"
 import { money, type Product } from "@/lib/data"
 import { cn } from "@/lib/utils"
-import { selectedProductVariant } from "@/lib/product"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 export function Brand({ href = "/" }: { href?: string }) {
@@ -170,19 +171,8 @@ export function Quantity({
       >
         <Minus className="size-3" />
       </Button>
-      <Input
-        aria-label={`Quantity of ${label}`}
-        disabled={disabled}
-        type="number"
-        min={min}
-        step={step}
-        max={max}
-        value={quantity}
-        onChange={(e) => {
-          if (e.target.value) onChange(Number(e.target.value))
-        }}
-        className="h-8 w-12 rounded-none border-0 px-0 text-center shadow-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-      />
+      <output aria-label={`Quantity of ${label}`} aria-live="polite" className="w-12 text-center text-sm tabular-nums">{quantity}</output>
+      {step>1&&<span className="pr-2 text-xs text-muted-foreground">Lot of {step}</span>}
       <Button
         type="button"
         variant="ghost"
@@ -218,6 +208,7 @@ export function ProductCard({ product }: { product: Product }) {
             />
           </Link>
         </Button>
+        <div className="absolute right-3 top-3"><SaveToList variantId={variant?.id??""} quantity={variant?.quantityMultiple??1}/></div>
         {product.badge && (
           <Badge
             variant="secondary"
@@ -260,11 +251,11 @@ export function ProductCard({ product }: { product: Product }) {
                   Quick add selects {variant?.size ?? "an unavailable variant"}. Open the product page for all variants.
                 </p>
                 <Button
-                  disabled={demo.busy || demo.recovery.pending || demo.cartLocked || !variant}
+                  disabled={demo.busy || demo.recovery.pending || demo.cartLocked || !variant || !variantQuantityState(variant?.id??"",variant?.quantityMultiple,demo.lines,variant?.quantityMultiple??1).canAdd}
                   onClick={() => {
                     if (variant) {
                       setQuick(false)
-                      void demo.add([{ productId: product.id, variantId: variant.id, size: variant.size, quantity: 1 }])
+                      void demo.add([{ productId: product.id, variantId: variant.id, size: variant.size, quantity: variant.quantityMultiple??1 }])
                     }
                   }}
                 >
@@ -312,29 +303,18 @@ export function VariantSelector({product,value,onValueChange,disabled=false}:{pr
     </ToggleGroup>
   )
 }
-export function QuoteRequest({
-  product,
-  variantId,
-  size,
-  quantity = 1,
-}: {
-  product?: Product
-  variantId?: string
-  size?: string
-  quantity?: number
-}) {
+export function QuoteRequest() {
   const demo = useDemo()
   const [open, setOpen] = useState(false)
   const [formError, setFormError] = useState("")
-  const variant = product ? selectedProductVariant(product,{variantId,size}) ?? (variantId===undefined && size===undefined ? product.variants?.[0] : undefined) : undefined
   if (!demo.business || !demo.quotation || !demo.quoteRequests) return null
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          className={product ? "w-full" : ""}
-          disabled={demo.busy || (product ? !variant : !demo.count)}
+          className="w-full"
+          disabled={demo.busy || !demo.count}
         >
           Request a quote
         </Button>
@@ -344,9 +324,7 @@ export function QuoteRequest({
           <DialogTitle>Request a quote</DialogTitle>
           <DialogDescription>
             {demo.company?.name} ·{" "}
-            {product
-              ? `${product.name} · ${variant?.size ?? "Variant unavailable"} · ${quantity} items`
-              : "Your current business cart"}
+            Your current business cart
           </DialogDescription>
         </DialogHeader>
         <form
@@ -355,12 +333,9 @@ export function QuoteRequest({
             e.preventDefault()
             setFormError("")
             const f = new FormData(e.currentTarget)
-            try {
-              if(product&&!variant)throw new Error("Choose an available product variant.")
-              await demo.requestQuote(
+            try { await demo.requestQuote(
               String(f.get("title")).trim(),
-              String(f.get("message")).trim(),
-              product && variant ? [{ productId: product.id, variantId:variant.id, size:variant.size, quantity }] : undefined
+              String(f.get("message")).trim()
             )
             setOpen(false)
             } catch (error) { setFormError(error instanceof Error ? error.message : "Unable to send your request.") }
@@ -382,7 +357,7 @@ export function QuoteRequest({
               required
               rows={4}
               maxLength={2000}
-              placeholder="Tell us the references, quantities and delivery dates you need."
+              placeholder="Tell us the quantities, sizes and delivery dates you need."
             />
           </div>
           {formError && <Notice title="Request not sent">{formError}</Notice>}
@@ -390,7 +365,7 @@ export function QuoteRequest({
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={demo.busy || (product ? !variant : !demo.count)}>
+            <Button type="submit" disabled={demo.busy || !demo.count}>
               Send request
               <ArrowRight />
             </Button>
