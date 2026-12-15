@@ -53,7 +53,7 @@ export function PersonalWishlists({list,rows,pending,error,act,refresh}:Props){
    const label=product?`${product.name}${variant?.size?` · ${variant.size}`:""}`:"Unavailable item"
    return <article key={item.id} className="min-w-0 space-y-4" aria-label={label}>
     <div className="relative overflow-hidden rounded-md bg-muted">
-     {product&&variant?<Link href={`/products/${encodeURIComponent(product.id)}`} aria-label={`View ${label}`}><ProductPhoto product={{...product,...(variant.image?{image:variant.image}:{})}}/></Link>:<div className="flex aspect-[3/4] items-center justify-center p-8 text-center text-sm text-muted-foreground">This item is currently unavailable.</div>}
+     {product&&variant?<Link href={`/products/${encodeURIComponent(product.id)}`} aria-label={`View ${label}`}><ProductPhoto product={product}/></Link>:<div className="flex aspect-[3/4] items-center justify-center p-8 text-center text-sm text-muted-foreground">This item is currently unavailable.</div>}
      <Button variant="secondary" size="icon" className="absolute right-3 top-3 bg-background shadow-sm" disabled={pending} aria-label={`Remove ${label} from ${list.title}`} aria-pressed="true" onClick={()=>void act(async()=>{await demo.listAction("removeItem",{listId:list.id,itemId:item.id});refresh();toast.success("Item removed from your wishlist.")})}><Heart className="size-4 fill-current"/></Button>
      {selecting&&<div className="absolute left-3 top-3 rounded bg-background p-2 shadow-sm"><Checkbox aria-label={`Select ${label}`} checked={selected.includes(item.id)} disabled={pending||(!selected.includes(item.id)&&selected.length>=100)} onCheckedChange={checked=>setSelected(previous=>checked?[...previous,item.id]:previous.filter(id=>id!==item.id))}/></div>}
     </div>
