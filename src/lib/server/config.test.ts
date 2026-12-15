@@ -39,14 +39,14 @@ test("native Medusa configuration defaults to B2C and keeps theme secrets server
   })
 })
 
-test("existing CLI environment aliases remain compatible", () => {
+test("legacy infrastructure aliases remain compatible without changing the build mode", () => {
   withEnvironment({ ...legacy, MANTA_COOKIE_SECRET: standard.MANTA_COOKIE_SECRET, MANTA_COMMERCE_MODE: "mixed" }, () => {
     const config = getConfig()
     assert.equal(config.backend, "https://legacy.example")
     assert.equal(config.key, "pk_legacy")
     assert.equal(config.region, "reg_legacy")
     assert.equal(config.channel, "sc_legacy")
-    assert.equal(config.mode, "mixed")
+    assert.equal(config.mode, getPublicConfig().mode)
   })
 })
 

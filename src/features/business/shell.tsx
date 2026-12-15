@@ -1,7 +1,7 @@
 "use client"
 import {composition} from "@manta/manifest"
 import Link from "next/link"
-import {useState, type ReactNode} from "react"
+import {type ReactNode} from "react"
 import {ArrowRight, Check, ChevronDown, FileText, Handshake, LogOut, MapPin, Package, Repeat2, Search, UserRound, Users, Building2} from "lucide-react"
 import {useDemo} from "@/lib/demo-store"
 import {Button} from "@/components/ui/button"
@@ -11,15 +11,9 @@ import {Separator} from "@/components/ui/separator"
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger} from "@/components/ui/dropdown-menu"
 import {Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar} from "@/components/ui/sidebar"
 import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator} from "@/components/ui/breadcrumb"
-import {ForgeBrand as Brand} from "./forge-brand"
+import {ForgeBrand as Brand} from "@/components/forge-brand"
 import {CartButton} from "@/components/overlays"
-export function StoreHeader({ identityOnly = false }: { identityOnly?: boolean }) {
-  const demo = useDemo()
-  const [mobile, setMobile] = useState(false)
-  const [menu, setMenu] = useState("")
-  const categories = [...new Set(demo.products.map((product) => product.category).filter(Boolean))]
-  const collections = [...new Set(demo.products.map((product) => product.collection).filter(Boolean))]
-  function WorkspaceSwitcher() {
+function WorkspaceSwitcher() {
   const demo = useDemo()
   const { setOpenMobile } = useSidebar()
   return (
