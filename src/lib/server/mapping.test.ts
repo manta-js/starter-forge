@@ -102,3 +102,9 @@ test("Forge preserves each native variant image with the existing catalogue URL 
   assert.deepEqual(product.variants?.map(variant=>"image" in variant ? variant.image : undefined),["/api/catalog-image?path=%2Fstatic%2Fvariant-a.png","https://cdn.example.test/variant-b.png",undefined,undefined])
   assert.equal(product.image,"https://cdn.example.test/product.png")
 })
+
+test("checkout preserves the promotion amount separately from discounted tax",()=>{
+ const cart=mapCart({id:"cart",subtotal:72,shipping_subtotal:10,item_subtotal:72,tax_total:0,discount_total:7.2,total:74.8,items:[]})
+ assert.equal(cart.discount,7.2)
+ assert.equal(cart.total,74.8)
+})
